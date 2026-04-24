@@ -605,7 +605,7 @@ function badgeCls(tipo){
 }
 function card(p){
   const tipo=p.tipo||'Fan Version';
-  const imgUrl=p.imagem_capa?(p.imagem_capa.replace('/small.','/medium.').replace('/large.','/medium.')):'';
+  const imgUrl=p.imagem_capa||'';
   return`<div class="pcard" onclick="openProd('${p.id}')">
     <div class="pc-img">
       ${imgUrl
@@ -734,7 +734,7 @@ function updCart(){
   const body=document.getElementById('cpBody');
   if(!cart.length){body.innerHTML='<div class="cp-empty">Nenhum item adicionado.</div>';return;}
   body.innerHTML=cart.map(c=>`<div class="ci">
-    <div class="ci-thumb">${c.img?`<img src="${c.img.replace('/small.','/medium.')}" alt="" loading="lazy"/>`:''}  </div>
+    <div class="ci-thumb">${c.img?`<img src="${c.img}" alt="" loading="lazy"/>`:''}  </div>
     <div class="ci-info"><div class="ci-n">${c.nome}</div><div class="ci-t">Tamanho: ${c.tamanho}</div><div class="ci-p">R$ ${c.preco}</div></div>
     <button class="ci-rm" onclick="rmItem(${c.id})">✕</button>
   </div>`).join('');
