@@ -537,6 +537,9 @@ let cart=[], prodSel=null, tamSel='';
 let mp, brick, pixTimer=null;
 let cupomAtivo=null;
 
+/* ─── IMAGE PROXY ───────────────────────────────── */
+function proxyImg(url){if(!url)return'';return'/image-proxy?url='+encodeURIComponent(url);}
+
 /* ─── CURSOR ─────────────────────────────────────── */
 const cur=document.getElementById('cur'),curR=document.getElementById('curR');
 document.addEventListener('mousemove',e=>{
@@ -605,7 +608,7 @@ function badgeCls(tipo){
 }
 function card(p){
   const tipo=p.tipo||'Fan Version';
-  const imgUrl=p.imagem_capa||'';
+  const imgUrl=proxyImg(p.imagem_capa);
   return`<div class="pcard" onclick="openProd('${p.id}')">
     <div class="pc-img">
       ${imgUrl
@@ -656,20 +659,20 @@ function openProd(id){
   const imgs=(p.imagens&&p.imagens.length)?p.imagens:(p.imagem_capa?[p.imagem_capa]:[]);
   const mainImg=document.getElementById('pmImg');
   if(imgs.length){
-    mainImg.src=imgs[0];mainImg.alt=p.nome;
+    mainImg.src=proxyImg(imgs[0]);mainImg.alt=p.nome;
     mainImg.onerror=()=>{mainImg.parentElement.innerHTML=`<div class="pc-placeholder" style="height:100%;">${(p.time_clube||'').slice(0,3).toUpperCase()}</div>`;};
   } else {
     mainImg.src='';mainImg.parentElement.innerHTML=`<div class="pc-placeholder" style="height:100%;">${(p.time_clube||'').slice(0,3).toUpperCase()}</div>`;
   }
   const tw=document.getElementById('pmThumbs');
-  tw.innerHTML=imgs.length>1?imgs.slice(0,8).map((s,i)=>`<div class="pm-thumb${i===0?' on':''}" onclick="swapImg('${s}',this)"><img src="${s}" alt="" loading="lazy"/></div>`).join(''):'';
+  tw.innerHTML=imgs.length>1?imgs.slice(0,8).map((s,i)=>`<div class="pm-thumb${i===0?' on':''}" onclick="swapImg('${s}',this)"><img src="${proxyImg(s)}" alt="" loading="lazy"/></div>`).join(''):'';
   document.getElementById('pmSizes').innerHTML=TAMANHOS.map(t=>`<button class="pm-sz" onclick="selTam('${t}',this)">${t}</button>`).join('');
   document.getElementById('pmAdd').disabled=true;
   document.getElementById('prodModal').classList.add('open');
   document.getElementById('overlay').classList.add('on');
 }
 function swapImg(src,el){
-  document.getElementById('pmImg').src=src;
+  document.getElementById('pmImg').src=proxyImg(src);
   document.querySelectorAll('.pm-thumb').forEach(t=>t.classList.remove('on'));
   el.classList.add('on');
 }
@@ -734,7 +737,7 @@ function updCart(){
   const body=document.getElementById('cpBody');
   if(!cart.length){body.innerHTML='<div class="cp-empty">Nenhum item adicionado.</div>';return;}
   body.innerHTML=cart.map(c=>`<div class="ci">
-    <div class="ci-thumb">${c.img?`<img src="${c.img}" alt="" loading="lazy"/>`:''}  </div>
+    <div class="ci-thumb">${c.img?`<img src="${proxyImg(c.img)}" alt="" loading="lazy"/>`:''}  </div>
     <div class="ci-info"><div class="ci-n">${c.nome}</div><div class="ci-t">Tamanho: ${c.tamanho}</div><div class="ci-p">R$ ${c.preco}</div></div>
     <button class="ci-rm" onclick="rmItem(${c.id})">✕</button>
   </div>`).join('');
