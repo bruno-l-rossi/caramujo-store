@@ -320,7 +320,8 @@ export async function onRequestPost({ request, env }) {
       const pers = i.personalizado && i.personalNome
         ? ` (${sanitize(i.personalNome, 30)}${i.personalNum ? ', ' + sanitize(i.personalNum, 5) : ''})`
         : '';
-      return `${base}${tam}${pers}`;
+      const qty  = i.qty && i.qty > 1 ? `${i.qty}x ` : '';
+      return `${qty}${base}${tam}${pers}`;
     }).join(', ');
 
     const categoryLabel = [...new Set(
