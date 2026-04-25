@@ -98,11 +98,11 @@ nav{position:fixed;top:0;left:0;right:0;z-index:6000;height:54px;display:flex;al
 .search-inp::placeholder{color:var(--dim);}
 
 /* PAGINAÇÃO */
-.pgbar{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--wire);border-top:none;padding:.55rem 1rem;gap:.5rem;flex-wrap:wrap;}
+.pgbar{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--wire);border-top:none;padding:.75rem 1.2rem;gap:.5rem;flex-wrap:wrap;}
 .pg-info{font-family:'Barlow Condensed',sans-serif;font-size:.82rem;letter-spacing:.1em;color:var(--read);font-weight:700;}
 .pg-btns{display:flex;gap:.3rem;}
-.pg-btn{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;letter-spacing:.1em;font-weight:700;padding:.3rem .85rem;border:1px solid var(--wire);background:transparent;color:var(--cream);cursor:pointer;transition:background .14s;}
-.pg-btn:hover:not(:disabled){background:var(--ember);border-color:var(--ember);}
+.pg-btn{font-family:'Barlow Condensed',sans-serif;font-size:.85rem;letter-spacing:.12em;font-weight:700;padding:.55rem 1.4rem;border:1px solid var(--wire);background:var(--mole);color:var(--bone);cursor:pointer;transition:background .14s,border-color .14s;}
+.pg-btn:hover:not(:disabled){background:var(--ember);border-color:var(--ember);color:var(--cream);}
 .pg-btn:disabled{opacity:.3;cursor:default;}
 
 /* GRID */
@@ -513,7 +513,7 @@ html,body{overflow-x:hidden;max-width:100%;}
 
     <div id="mpS2" style="display:none;">
       <div class="mp-back" onclick="backS1()">← Voltar</div>
-      <div id="mpBrick"></div>
+      <div id="mpBrick" style="isolation:isolate;"></div>
     </div>
 
     <div id="mpS3" style="display:none;text-align:center;padding:2rem 0;">
@@ -615,7 +615,11 @@ function catClick(cat){
   setTab(cat,null);
   document.getElementById('catalogo').scrollIntoView({behavior:'smooth'});
 }
-function onSearch(q){qFilt=norm(q.trim());page=1;filtrar();}
+function onSearch(q){
+  const inp=document.getElementById('searchInp');
+  if(!inp||document.activeElement!==inp)return;
+  qFilt=norm(q.trim());page=1;filtrar();
+}
 const TIPO_FILTERS=['Infantil','Fan Version','Player Version','Retrô','Feminino','Treino'];
 function filtrar(){
   shown=ALL.filter(p=>{
@@ -744,6 +748,7 @@ function addFromModal(){
   const precoFinal=prodSel.preco+(temPersonal?20:0);
   cart.push({
     id:Date.now(),prodId:prodSel.id,nome:prodSel.nome,tamanho:tamSel,
+    categoria:prodSel.categoria||'',
     preco:precoFinal,precoUnit:precoFinal,qty:1,img:prodSel.imagem_capa||'',
     personalizado:temPersonal,personalNome:personalNome||'',personalNum:personalNum||'',
   });
@@ -862,6 +867,7 @@ function closeCheckout(){
   document.getElementById('overlay').classList.remove('on');
   if(brick){try{brick.unmount();}catch(e){}brick=null;}
   if(pixTimer){clearTimeout(pixTimer);pixTimer=null;}
+  const inp=document.getElementById('searchInp');if(inp)inp.value='';qFilt='';
 }
 function closeAll(){
   closeProd();
@@ -930,7 +936,17 @@ async function goPayment(){
           try{
             const r=await fetch('/api/create-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
               formData,selectedPaymentMethod,amount:tot,description:desc,email,name,cpf,address:addr,
-              items:cart.map(c=>({name:`${c.nome} (${c.tamanho})`,price:c.preco,type:'Camisa'})),
+              items:cart.map(c=>({
+                name:          c.nome,
+                tamanho:       c.tamanho,
+                categoria:     c.categoria||'',
+                personalizado: c.personalizado||false,
+                personalNome:  c.personalNome||'',
+                personalNum:   c.personalNum||'',
+                price:         c.preco,
+                type:          'Camisa',
+                qty:           c.qty||1,
+              })),
               termsAcceptance:{accepted:true,version:'caramujo-store-v1-2026',timestamp:new Date().toISOString(),userAgent:navigator.userAgent},
             })});
             const d=await r.json();
@@ -960,6 +976,7 @@ function backS1(){
   document.getElementById('mpS2').style.display='none';
   document.getElementById('mpS1').style.display='block';
   const btn=document.getElementById('mpS1Btn');btn.disabled=false;btn.textContent='CONTINUAR → PAGAMENTO';
+  const inp=document.getElementById('searchInp');if(inp)inp.value='';qFilt='';
 }
 function copyPix(){
   const code=document.getElementById('mpPixCode').value;
