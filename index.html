@@ -564,6 +564,7 @@ let ALL=[], shown=[], page=1, catFilt='', qFilt='';
 let cart=[], prodSel=null, tamSel='';
 let mp, brick, pixTimer=null;
 let cupomAtivo=null;
+let totalFinal=0;
 
 /* ─── IMAGE PROXY ───────────────────────────────── */
 function proxyImg(url){if(!url)return'';return'/image-proxy?url='+encodeURIComponent(url);}
@@ -805,6 +806,7 @@ function updCart(){
   const freteGratis=freteGratisCupom||freteGratisQtd;
   const FRETE=totalItens>0?(freteGratis?0:FRETE_BASE):0;
   const tot=totalFixo!==null?totalFixo:subDesc+FRETE;
+  totalFinal=tot;
   document.getElementById('cpFreteRow').style.display=cart.length?'flex':'none';
   const freteEl=document.getElementById('cpFrete');
   if(freteGratis||totalFixo!==null){
@@ -846,8 +848,8 @@ function toggleCart(){
 /* ─── CHECKOUT ───────────────────────────────────── */
 function openCheckout(){
   if(!cart.length){toast('Adicione ao menos uma camisa ao carrinho.');return;}
-  const tot=cart.reduce((s,c)=>s+c.preco,0);
-  document.getElementById('mpSub').textContent=`${cart.length} item(s) · R$ ${tot}`;
+  updCart();
+  document.getElementById('mpSub').textContent=`${cart.length} item(s) · R$ ${totalFinal}`;
   ['mpEmail','mpName','mpCpf','mpAddr'].forEach(id=>document.getElementById(id).value='');
   ['mpEmailErr','mpCpfErr','mpTermsErr'].forEach(id=>document.getElementById(id).textContent='');
   document.getElementById('mpTerms').checked=false;
@@ -919,7 +921,7 @@ async function goPayment(){
     const cont=document.getElementById('mpBrick');
     cont.innerHTML='<div style="padding:2rem;text-align:center;color:var(--dim);font-size:.75rem;letter-spacing:.1em;">CARREGANDO PAGAMENTO…</div>';
     await new Promise(r=>setTimeout(r,300));
-    const tot=cart.reduce((s,c)=>s+c.preco,0);
+    const tot=totalFinal;
     const email=document.getElementById('mpEmail').value.trim();
     const cpf=document.getElementById('mpCpf').value.replace(/\D/g,'');
     const desc=cart.map(c=>`${c.nome} (${c.tamanho})`).join(' + ');

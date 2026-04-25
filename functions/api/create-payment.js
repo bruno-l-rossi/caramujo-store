@@ -29,10 +29,10 @@ function fmtCpf(cpf) {
 
 // ── Email via Resend ──────────────────────────────────────────────────────────
 
-async function sendNotificationEmail({ env, payment, name, email, cpf, itemsList, categoryLabel, couponCode, amount, selectedPaymentMethod, termsAcceptance }) {
+async function sendNotificationEmail({ env, payment, name, email, cpf, address, itemsList, categoryLabel, couponCode, amount, selectedPaymentMethod, termsAcceptance }) {
   const resendKey   = env.RESEND_API_KEY;
   const notifyEmail = env.NOTIFY_EMAIL || 'contato@caramujorecords.com.br';
-  const fromEmail   = env.NOTIFY_FROM  || 'noreply@caramujorecords.com.br';
+  const fromEmail   = env.NOTIFY_FROM  || 'contato@caramujorecords.com.br';
 
   if (!resendKey) { console.warn('[email] RESEND_API_KEY não configurado — skip.'); return; }
 
@@ -70,6 +70,7 @@ async function sendNotificationEmail({ env, payment, name, email, cpf, itemsList
       <tr><td>Nome</td><td>${name}</td></tr>
       <tr><td>Email</td><td>${email}</td></tr>
       <tr><td>CPF</td><td>${fmtCpf(cpf)}</td></tr>
+      <tr><td>Endereço</td><td>${address}</td></tr>
       <tr class="sect"><td colspan="2">ACEITE</td></tr>
       <tr><td>Versão</td><td>${termsAcceptance.version}</td></tr>
       <tr><td>Timestamp</td><td>${termsAcceptance.timestamp}</td></tr>
@@ -98,7 +99,7 @@ async function sendNotificationEmail({ env, payment, name, email, cpf, itemsList
 
 // ── Email de confirmação ao comprador ────────────────────────────────────────
 
-async function sendBuyerConfirmationEmail({ env, name, email, itemsList }) {
+async function sendBuyerConfirmationEmail({ env, name, email, itemsList, address }) {
   const resendKey = env.RESEND_API_KEY;
   const fromEmail = env.NOTIFY_FROM || 'noreply@caramujorecords.com.br';
 
@@ -185,6 +186,22 @@ async function sendBuyerConfirmationEmail({ env, name, email, itemsList }) {
                       <td style="padding:3px 0;">enviado por email ao despachar</td>
                     </tr>
                   </table>
+                </td>
+              </tr>
+            </table>
+
+            <table width="100%" cellpadding="0" cellspacing="0" border="0"
+              style="background:#0f0d07;border-left:2px solid #4a3010;margin-bottom:28px;">
+              <tr>
+                <td style="padding:16px 20px;">
+                  <div style="font-family:'Courier New',Courier,monospace;font-size:8px;
+                    letter-spacing:0.3em;color:#b82c08;text-transform:uppercase;margin-bottom:8px;">
+                    // ENDEREÇO DE ENTREGA
+                  </div>
+                  <p style="font-family:'Courier New',Courier,monospace;font-size:12px;
+                    color:#c8bfa0;line-height:1.7;margin:0;">
+                    ${address}
+                  </p>
                 </td>
               </tr>
             </table>
@@ -288,10 +305,11 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); }
   catch { return Response.json({ error: 'Dados inválidos.' }, { status: 400, headers: cors }); }
 
-  const { formData, selectedPaymentMethod, amount, description, email: rawEmail, name: rawName, cpf: rawCpf, items, termsAcceptance, couponCode: rawCoupon, address: rawAddress } = body;
+  const { formData, selectedPaymentMethod, amount, description, email: rawEmail, name: rawName, cpf: rawCpf, address: rawAddress, items, termsAcceptance, couponCode: rawCoupon } = body;
   const email      = sanitize(rawEmail, 254);
   const name       = sanitize(rawName, 120);
   const cpf        = String(rawCpf ?? '').replace(/\D/g, '').slice(0, 11);
+  const address    = sanitize(rawAddress || '', 300);
   const couponCode = rawCoupon ? sanitize(rawCoupon, 30).toUpperCase() : null;
 
   if (!amount || isNaN(Number(amount)) || Number(amount) < 1)
@@ -373,12 +391,12 @@ export async function onRequestPost({ request, env }) {
     console.log(JSON.stringify({ event: 'NOVA_VENDA', paymentId: payment.id, status: payment.status, amount, name, email, cpf: cpf.slice(0,3)+'***', items: itemsList, coupon: couponCode || null }));
 
     try {
-      await sendNotificationEmail({ env, payment, name, email, cpf, itemsList, categoryLabel, couponCode, amount, selectedPaymentMethod, termsAcceptance });
+      await sendNotificationEmail({ env, payment, name, email, cpf, address, itemsList, categoryLabel, couponCode, amount, selectedPaymentMethod, termsAcceptance });
     } catch (e) { console.error('[email] Erro notificação:', e.message); }
 
     if (payment.status === 'approved') {
       try {
-        await sendBuyerConfirmationEmail({ env, name, email, itemsList });
+        await sendBuyerConfirmationEmail({ env, name, email, itemsList, address });
       } catch (e) { console.error('[email] Erro confirmação comprador:', e.message); }
     }
 
