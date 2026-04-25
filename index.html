@@ -455,7 +455,7 @@ html,body{overflow-x:hidden;max-width:100%;}
           </label>
           <div id="pmPersonalFields" style="display:none;flex-direction:column;gap:.4rem;margin-top:.6rem;">
             <input class="mp-inp" id="pmPersonalNome" type="text" placeholder="Nome na camisa" maxlength="20"/>
-            <input class="mp-inp" id="pmPersonalNum"  type="text" placeholder="Número (opcional)" maxlength="3" pattern="[0-9]*" inputmode="numeric"/>
+            <input class="mp-inp" id="pmPersonalNum"  type="text" placeholder="Número" maxlength="3" pattern="[0-9]*" inputmode="numeric"/>
           </div>
         </div>
         <p class="pm-note">Selecione o tamanho antes de adicionar. Dúvidas? Entre em contato antes de finalizar.</p>
@@ -791,13 +791,14 @@ function updCart(){
   const FRETE_BASE=30;
   document.getElementById('cartN').textContent=cart.length;
   const sub=cart.reduce((s,c)=>s+c.preco,0);
+  const totalItens=cart.reduce((s,c)=>s+(c.qty||1),0);
   const descPct=cupomAtivo?.pct||0;
   const freteGratisCupom=cupomAtivo?.frete||false;
   const totalFixo=cupomAtivo?.total??null;
   const subDesc=descPct?Math.round(sub*(1-descPct/100)):sub;
-  const freteGratisQtd=cart.length>=3;
+  const freteGratisQtd=totalItens>=3;
   const freteGratis=freteGratisCupom||freteGratisQtd;
-  const FRETE=cart.length>0?(freteGratis?0:FRETE_BASE):0;
+  const FRETE=totalItens>0?(freteGratis?0:FRETE_BASE):0;
   const tot=totalFixo!==null?totalFixo:subDesc+FRETE;
   document.getElementById('cpFreteRow').style.display=cart.length?'flex':'none';
   const freteEl=document.getElementById('cpFrete');
@@ -817,8 +818,8 @@ function updCart(){
   let banner='';
   if(freteGratis){
     banner=`<div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;text-transform:uppercase;padding:.7rem 1.2rem;margin-bottom:.8rem;background:#2d6a2d;color:#e8d8b0;display:flex;align-items:center;gap:.5rem;">✓ Frete grátis aplicado!</div>`;
-  } else if(cart.length>0){
-    banner=`<div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;text-transform:uppercase;padding:.7rem 1.2rem;margin-bottom:.8rem;background:var(--ember);color:var(--cream);display:flex;align-items:center;gap:.5rem;">🎁 Faltam ${3-cart.length} camisa(s) para frete grátis!</div>`;
+  } else if(totalItens>0){
+    banner=`<div style="font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.1em;text-transform:uppercase;padding:.7rem 1.2rem;margin-bottom:.8rem;background:var(--ember);color:var(--cream);display:flex;align-items:center;gap:.5rem;">🎁 Faltam ${3-totalItens} camisa(s) para frete grátis!</div>`;
   }
   body.innerHTML=banner+cart.map(c=>`<div class="ci">
     <div class="ci-thumb">${c.img?`<img src="${proxyImg(c.img)}" alt="" loading="lazy"/>`:''}  </div>
