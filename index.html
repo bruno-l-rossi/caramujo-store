@@ -169,6 +169,11 @@ nav{position:fixed;top:0;left:0;right:0;z-index:6000;height:54px;display:flex;al
 .pm-sz:hover{border-color:var(--clay);color:var(--bone);}
 .pm-sz.on{background:var(--ember);border-color:var(--ember);color:var(--cream);}
 .pm-note{font-size:.62rem;color:var(--dim);line-height:1.65;border-left:2px solid var(--wire);padding-left:.7rem;}
+.pm-personal{border-top:1px solid var(--wire);padding-top:.8rem;}
+.pm-personal-toggle{display:flex;align-items:center;gap:.5rem;cursor:pointer;}
+.pm-personal-toggle input{position:absolute;opacity:0;width:0;height:0;}
+.pm-chk-custom{width:16px;height:16px;flex-shrink:0;border:1px solid var(--loam);background:var(--earth);display:flex;align-items:center;justify-content:center;transition:all .14s;}
+.pm-personal-toggle input:checked ~ .pm-chk-custom{background:var(--ember);border-color:var(--ember);}
 .pm-add{width:100%;padding:.9rem;background:var(--ember);border:none;color:var(--cream);font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:background .14s;}
 .pm-add:hover{background:var(--fire);}
 .pm-add:disabled{background:var(--loam);cursor:not-allowed;opacity:.6;}
@@ -365,6 +370,7 @@ html,body{overflow-x:hidden;max-width:100%;}
     <div class="cat-card" onclick="catClick('Player version')"><span class="cat-emoji">⭐</span><div class="cat-card-name">Player Version</div><div class="cat-card-desc">Qualidade profissional</div></div>
     <div class="cat-card" onclick="catClick('Training suit')"><span class="cat-emoji">🏃</span><div class="cat-card-name">Kits de Treino</div><div class="cat-card-desc">Conforto e performance</div></div>
     <div class="cat-card" onclick="catClick('Woman design')"><span class="cat-emoji">👟</span><div class="cat-card-name">Feminino</div><div class="cat-card-desc">Moda e futebol</div></div>
+    <div class="cat-card" onclick="setTab('Infantil',this);document.getElementById('catalogo').scrollIntoView({behavior:'smooth'})"><span class="cat-emoji">🧒</span><div class="cat-card-name">Infantil</div><div class="cat-card-desc">Para os pequenos craques</div></div>
   </div>
 
   <input id="searchInp" type="text" placeholder="Buscar por time, país, temporada…" oninput="onSearch(this.value)" autocomplete="off" style="display:block;width:100%;padding:1rem 1.4rem;border:1px solid var(--wire);background:var(--mole);color:var(--cream);font-family:'IBM Plex Mono',monospace;font-size:.85rem;outline:none;margin-bottom:0;" onmouseover="this.style.borderColor='var(--clay)'" onmouseout="this.style.borderColor='var(--wire)'" onfocus="this.style.borderColor='var(--ember)'" onblur="this.style.borderColor='var(--wire)'"/>
@@ -437,6 +443,18 @@ html,body{overflow-x:hidden;max-width:100%;}
         <div>
           <div class="pm-size-lbl">Tamanho</div>
           <div class="pm-sizes" id="pmSizes"></div>
+        </div>
+        <div class="pm-personal" id="pmPersonal" style="display:none;">
+          <div class="pm-size-lbl">Personalização <span style="color:var(--clay);font-size:.58rem;font-weight:400;margin-left:.4rem;">+R$ 20</span></div>
+          <label class="pm-personal-toggle">
+            <input type="checkbox" id="pmPersonalCheck" onchange="togglePersonal()"/>
+            <span class="pm-chk-custom" id="pmChkCustom"></span>
+            <span style="font-family:'Barlow Condensed';font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--read);">Quero personalizar (+R$ 20)</span>
+          </label>
+          <div id="pmPersonalFields" style="display:none;flex-direction:column;gap:.4rem;margin-top:.6rem;">
+            <input class="mp-inp" id="pmPersonalNome" type="text" placeholder="Nome na camisa" maxlength="20"/>
+            <input class="mp-inp" id="pmPersonalNum"  type="text" placeholder="Número (opcional)" maxlength="3" pattern="[0-9]*" inputmode="numeric"/>
+          </div>
         </div>
         <p class="pm-note">Selecione o tamanho antes de adicionar. Dúvidas? Entre em contato antes de finalizar.</p>
         <button class="pm-add" id="pmAdd" onclick="addFromModal()" disabled>+ Adicionar ao Carrinho</button>
@@ -529,7 +547,16 @@ const JSON_URL  = 'produtos.json';
 const PER_PAGE  = 24;
 const CUPONS    = { 'CARAMUJO10': { pct: 10 }, 'FRETE': { frete: true }, 'TESTE99': { total: 1 } };
 const TAMANHOS  = ['P','M','G','GG','XGG'];
-const PRECOS    = { 'Fan Version':100,'Player Version':100,'Retrô':100,'Infantil':100,'Feminino':100,'Treino':100 };
+const PRECOS_MAP = [
+  { match: 'Fan Version',    preco: 105 },
+  { match: 'Retrô',          preco: 145 },
+  { match: 'Player Version', preco: 145 },
+  { match: 'Feminino',       preco: 105 },
+  { match: 'Treino',         preco: 265 },
+  { match: 'Infantil',       preco: 105 },
+];
+function getPreco(tipo){ const e=PRECOS_MAP.find(x=>x.match===tipo); return e?e.preco:105; }
+const PERMITE_PERSONAL = ['Fan Version','Player Version','Retrô','Feminino'];
 
 /* ─── ESTADO ─────────────────────────────────────── */
 let ALL=[], shown=[], page=1, catFilt='', qFilt='';
@@ -553,7 +580,7 @@ async function init() {
     const r = await fetch(JSON_URL);
     if (!r.ok) throw new Error();
     const data = await r.json();
-    ALL = data.map(p=>({...p, preco: PRECOS[p.tipo] ?? 100}));
+    ALL = data.map(p=>({...p, preco: getPreco(p.tipo)}));
     document.getElementById('heroN').textContent = ALL.length.toLocaleString('pt-BR');
   } catch {
     console.warn('produtos.json não encontrado — modo demo');
@@ -571,7 +598,7 @@ function demo() {
     categoria:cats[i%cats.length], tipo:tipos[i%tipos.length],
     time_clube:times[i%times.length], temporada:`${2024+i%3}-${String(2025+i%3).slice(2)}`,
     imagem_capa:'', imagens:[], url_album:'#',
-    preco: PRECOS[tipos[i%tipos.length]] ?? 100,
+    preco: getPreco(tipos[i%tipos.length]),
   }));
 }
 
@@ -668,8 +695,26 @@ function openProd(id){
   tw.innerHTML=imgs.length>1?imgs.slice(0,8).map((s,i)=>`<div class="pm-thumb${i===0?' on':''}" onclick="swapImg('${s}',this)"><img src="${proxyImg(s)}" alt="" loading="lazy"/></div>`).join(''):'';
   document.getElementById('pmSizes').innerHTML=TAMANHOS.map(t=>`<button class="pm-sz" onclick="selTam('${t}',this)">${t}</button>`).join('');
   document.getElementById('pmAdd').disabled=true;
+  const permitePersonal=PERMITE_PERSONAL.includes(p.tipo);
+  document.getElementById('pmPersonal').style.display=permitePersonal?'block':'none';
+  document.getElementById('pmPersonalCheck').checked=false;
+  document.getElementById('pmPersonalFields').style.display='none';
+  document.getElementById('pmPersonalNome').value='';
+  document.getElementById('pmPersonalNum').value='';
+  atualizarPrecoModal();
   document.getElementById('prodModal').classList.add('open');
   document.getElementById('overlay').classList.add('on');
+}
+function togglePersonal(){
+  const checked=document.getElementById('pmPersonalCheck').checked;
+  document.getElementById('pmPersonalFields').style.display=checked?'flex':'none';
+  atualizarPrecoModal();
+}
+function atualizarPrecoModal(){
+  if(!prodSel)return;
+  const personal=document.getElementById('pmPersonalCheck')?.checked;
+  const preco=prodSel.preco+(personal?20:0);
+  document.getElementById('pmPrice').textContent=`R$ ${preco}`;
 }
 function swapImg(src,el){
   document.getElementById('pmImg').src=proxyImg(src);
@@ -684,7 +729,18 @@ function selTam(t,btn){
 }
 function addFromModal(){
   if(!prodSel||!tamSel)return;
-  addCart(prodSel,tamSel);
+  const personalCheck=document.getElementById('pmPersonalCheck');
+  const temPersonal=PERMITE_PERSONAL.includes(prodSel.tipo)&&personalCheck?.checked;
+  const personalNome=document.getElementById('pmPersonalNome')?.value.trim();
+  const personalNum=document.getElementById('pmPersonalNum')?.value.trim();
+  const precoFinal=prodSel.preco+(temPersonal?20:0);
+  cart.push({
+    id:Date.now(),prodId:prodSel.id,nome:prodSel.nome,tamanho:tamSel,
+    preco:precoFinal,img:prodSel.imagem_capa||'',
+    personalizado:temPersonal,personalNome:personalNome||'',personalNum:personalNum||'',
+  });
+  updCart();
+  toast(`${prodSel.nome} (${tamSel})${temPersonal?' + personalização':''} adicionado!`);
   closeProd();toggleCart();
 }
 function closeProd(){
@@ -717,28 +773,42 @@ function showMsg(txt,ok){
   el.className='cp-coupon-msg '+(ok?'ok':'err');
 }
 function updCart(){
-  const FRETE=30;
+  const FRETE_BASE=30;
   document.getElementById('cartN').textContent=cart.length;
   const sub=cart.reduce((s,c)=>s+c.preco,0);
   const descPct=cupomAtivo?.pct||0;
-  const freteGratis=cupomAtivo?.frete||false;
+  const freteGratisCupom=cupomAtivo?.frete||false;
   const totalFixo=cupomAtivo?.total??null;
   const subDesc=descPct?Math.round(sub*(1-descPct/100)):sub;
-  const frete=cart.length>0?(freteGratis?0:FRETE):0;
-  const tot=totalFixo!==null?totalFixo:subDesc+frete;
+  const freteGratisQtd=cart.length>=3;
+  const freteGratis=freteGratisCupom||freteGratisQtd;
+  const FRETE=cart.length>0?(freteGratis?0:FRETE_BASE):0;
+  const tot=totalFixo!==null?totalFixo:subDesc+FRETE;
   document.getElementById('cpFreteRow').style.display=cart.length?'flex':'none';
-  document.getElementById('cpFrete').textContent=freteGratis||totalFixo!==null?'R$ 0':`R$ ${FRETE}`;
+  const freteEl=document.getElementById('cpFrete');
+  if(freteGratis||totalFixo!==null){
+    freteEl.innerHTML='<span style="color:var(--greenl,#7ec98a);font-family:\'Bebas Neue\',sans-serif;">GRÁTIS</span>';
+  } else {
+    freteEl.textContent=`R$ ${FRETE_BASE}`;
+  }
   const totEl=document.getElementById('cpTot');
   if((descPct||totalFixo!==null)&&cart.length){
-    totEl.innerHTML=`<span style="font-size:1rem;color:var(--dim);text-decoration:line-through;margin-right:.4rem;">R$ ${sub+FRETE}</span>R$ ${tot}`;
+    totEl.innerHTML=`<span style="font-size:1rem;color:var(--dim);text-decoration:line-through;margin-right:.4rem;">R$ ${sub+FRETE_BASE}</span>R$ ${tot}`;
   } else {
     totEl.textContent=`R$ ${tot}`;
   }
   const body=document.getElementById('cpBody');
   if(!cart.length){body.innerHTML='<div class="cp-empty">Nenhum item adicionado.</div>';return;}
-  body.innerHTML=cart.map(c=>`<div class="ci">
+  let banner='';
+  if(freteGratis){
+    banner=`<div style="font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.5rem .9rem;margin-bottom:.6rem;background:rgba(45,106,45,.15);color:var(--greenl,#7ec98a);border-left:2px solid var(--greenl,#7ec98a);">✓ Frete grátis aplicado!</div>`;
+  } else if(cart.length>0){
+    banner=`<div style="font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:.5rem .9rem;margin-bottom:.6rem;background:rgba(184,44,8,.1);color:var(--fire);border-left:2px solid var(--ember);">🎁 Faltam ${3-cart.length} camisa(s) para frete grátis!</div>`;
+  }
+  body.innerHTML=banner+cart.map(c=>`<div class="ci">
     <div class="ci-thumb">${c.img?`<img src="${proxyImg(c.img)}" alt="" loading="lazy"/>`:''}  </div>
-    <div class="ci-info"><div class="ci-n">${c.nome}</div><div class="ci-t">Tamanho: ${c.tamanho}</div><div class="ci-p">R$ ${c.preco}</div></div>
+    <div class="ci-info"><div class="ci-n">${c.nome}</div><div class="ci-t">Tamanho: ${c.tamanho}</div>${c.personalizado?`<div class="ci-t" style="color:var(--amber);">✏ ${c.personalNome}${c.personalNum?' #'+c.personalNum:''} <span style="color:var(--clay)">(+R$ 20)</span></div>`:''}
+    <div class="ci-p">R$ ${c.preco}</div></div>
     <button class="ci-rm" onclick="rmItem(${c.id})">✕</button>
   </div>`).join('');
 }
