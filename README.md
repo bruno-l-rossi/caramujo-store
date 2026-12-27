@@ -1,45 +1,24 @@
-# Caramujo Store
+# Caramujo Store 👕
 
-Site de venda de camisas de futebol construído sobre a stack do Caramujo Records.
+Loja online de camisas de futebol: seleções, clubes brasileiros e clubes de fora. As camisas são réplicas importadas.
 
-## Stack
-- HTML/CSS/JS puro (sem framework)
-- Cloudflare Pages (hospedagem + funções serverless)
-- Mercado Pago (pagamentos PIX + cartão)
+**[Abra a loja](https://caramujo-store.pages.dev)**
 
-## Antes de publicar
+## Como comprar
 
-1. Abra `index.html` e substitua `SUA_CHAVE_PUBLICA_MP` pela sua chave pública do Mercado Pago
-2. Coloque o `produtos.json` (gerado pelo scraper) na raiz do projeto
-3. Configure as variáveis de ambiente no Cloudflare Pages:
-   - `MP_ACCESS_TOKEN` → chave privada do Mercado Pago
-   - `RESEND_API_KEY` → chave do Resend (para emails de notificação)
-   - `NOTIFY_EMAIL` → seu email para receber notificações de venda
-   - `NOTIFY_FROM` → email remetente (ex: loja@seudominio.com)
+1. Busque o time ou filtre pelo tipo de camisa.
+2. Escolha o tamanho, do P ao XGG.
+3. Se quiser, ponha nome e número. Custa R$ 20 a mais.
+4. Abra o carrinho e pague com PIX ou cartão, pelo Mercado Pago.
 
-## Deploy no Cloudflare Pages
+## Dúvidas comuns
 
-```bash
-# Instale o Wrangler (CLI da Cloudflare)
-npm install -g wrangler
+**Quanto é o frete?** R$ 30. A partir de 3 itens, sai grátis.
 
-# Faça login
-wrangler login
+**Toda camisa aceita nome e número?** Só as Fan Version, Player Version, Retrô e Feminino.
 
-# Deploy
-wrangler pages deploy . --project-name=caramujo-store
-```
+**Quando chega?** O prazo varia, porque a camisa vem de fora. Leia os [termos de compra](termos-de-compra.pdf) antes de pagar.
 
-## Estrutura
-```
-caramujo-store/
-├── index.html          ← site completo
-├── produtos.json       ← gerado pelo scraper (você coloca aqui)
-├── imagens/            ← gerado pelo scraper (você coloca aqui)
-├── functions/
-│   └── api/
-│       ├── create-payment.js
-│       ├── check-payment.js
-│       └── payment-webhook.js
-└── _headers
-```
+---
+
+Quer mexer no código ou publicar a sua? Veja os [detalhes técnicos](docs/detalhes-tecnicos.md).
