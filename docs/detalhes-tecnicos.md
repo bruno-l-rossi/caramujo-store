@@ -9,6 +9,10 @@ Site de venda de camisas de futebol construído sobre a stack do Caramujo Record
 - Cloudflare Pages (hospedagem + funções serverless)
 - Mercado Pago (pagamentos PIX + cartão)
 
+## Abrir ou fechar as compras
+
+Troque `COMPRAS_ABERTAS` em `index.html` e em `functions/api/_preco.js`, sempre nos 2: `true` abre, `false` fecha. Ao reabrir, tire o aviso do README. Com a loja fechada, o servidor recusa pagamento novo, e os avisos de pagamentos já feitos continuam chegando.
+
 ## Antes de publicar
 
 1. Abra `index.html` e substitua `SUA_CHAVE_PUBLICA_MP` pela sua chave pública do Mercado Pago

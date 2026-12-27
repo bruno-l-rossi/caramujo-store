@@ -3,7 +3,7 @@
  * Variáveis de ambiente: MP_ACCESS_TOKEN, NOTIFY_EMAIL, NOTIFY_FROM, RESEND_API_KEY
  */
 
-import { totalDoPedido } from './_preco.js';
+import { COMPRAS_ABERTAS, totalDoPedido } from './_preco.js';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -302,6 +302,9 @@ export async function onRequestPost({ request, env }) {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
   };
+
+  if (!COMPRAS_ABERTAS)
+    return Response.json({ error: 'As compras estão indisponíveis no momento. Nada foi cobrado.' }, { status: 503, headers: cors });
 
   let body;
   try { body = await request.json(); }

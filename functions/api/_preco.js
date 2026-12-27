@@ -3,6 +3,10 @@
  * pra conferir: quem define o preço é este arquivo.
  * Mudou preço, frete ou cupom no index.html, muda aqui também.
  */
+
+// Loja fechada: false. Pra reabrir, troque pra true aqui e no index.html.
+export const COMPRAS_ABERTAS = false;
+
 const PRECOS = {
   'Fan Version': 105,
   'Retrô': 145,

@@ -4,6 +4,8 @@ Loja online de camisas de futebol: seleções, clubes brasileiros e clubes de fo
 
 **[Abra a loja](https://caramujo-store.pages.dev)**
 
+> As compras estão indisponíveis no momento. Dá pra ver o catálogo.
+
 ## Como comprar
 
 1. Busque o time ou filtre pelo tipo de camisa.

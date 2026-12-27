@@ -176,6 +176,10 @@ nav{position:fixed;top:0;left:0;right:0;z-index:6000;height:54px;display:flex;al
 .pm-personal-toggle input:checked ~ .pm-chk-custom{background:var(--ember);border-color:var(--ember);}
 .pm-add{width:100%;padding:.9rem;background:var(--ember);border:none;color:var(--cream);font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:background .14s;}
 .pm-add:hover{background:var(--fire);}
+.aviso-fechada{display:none;font-size:.78rem;color:var(--bone);line-height:1.6;border-left:3px solid var(--fire);background:rgba(5,4,3,.7);padding:.7rem 1rem;margin-bottom:1.5rem;max-width:420px;}
+.loja-fechada .aviso-fechada{display:block;}
+.loja-fechada .cp-coupon,.loja-fechada .pm-personal,.loja-fechada .pm-note{display:none!important;}
+.cp-ck:disabled{background:var(--loam);cursor:not-allowed;opacity:.6;}
 .pm-add:disabled{background:var(--loam);cursor:not-allowed;opacity:.6;}
 
 /* CARRINHO */
@@ -345,6 +349,7 @@ html,body{overflow-x:hidden;max-width:100%;}
       <div><div class="hero-stat-n">P→XGG</div><div class="hero-stat-l">Tamanhos</div></div>
     </div>
     <p class="hero-desc">Camisas de futebol nacionais e internacionais.<br/><strong>Temporada atual, Retrô e muito mais.</strong><br/>Qualidade profissional.</p>
+    <p class="aviso-fechada">As compras estão indisponíveis no momento. Dá pra ver o catálogo, mas não estamos aceitando pedidos.</p>
     <div class="hero-ctas">
       <a class="btn btn-fire" href="#catalogo">Ver Catálogo</a>
       <a class="btn btn-ghost" href="#sobre">Saiba mais</a>
@@ -470,7 +475,7 @@ html,body{overflow-x:hidden;max-width:100%;}
   <div class="cp-head"><h3>Carrinho</h3><button class="cp-x" onclick="toggleCart()">✕</button></div>
   <div class="cp-body" id="cpBody"><div class="cp-empty">Nenhum item adicionado.</div></div>
   <div class="cp-foot">
-    <p class="cp-note">Pagamento via PIX ou cartão. Entregamos para todo o Brasil.</p>
+    <p class="cp-note" id="cpNote">Pagamento via PIX ou cartão. Entregamos para todo o Brasil.</p>
     <div class="cp-coupon">
       <div class="cp-coupon-row">
         <input class="cp-coupon-input" id="cpCouponInp" type="text" placeholder="CUPOM DE DESCONTO" maxlength="20" autocomplete="off" spellcheck="false"/>
@@ -480,7 +485,7 @@ html,body{overflow-x:hidden;max-width:100%;}
     </div>
     <div class="cp-frete" id="cpFreteRow" style="display:none;"><span>Frete</span><span id="cpFrete">R$ 30</span></div>
     <div class="cp-tot"><span>Total <span style="font-size:.5rem;letter-spacing:.1em;">(com frete)</span></span><span class="cp-tv" id="cpTot">R$ 0</span></div>
-    <button class="cp-ck" onclick="openCheckout()">FINALIZAR COMPRA →</button>
+    <button class="cp-ck" id="cpCk" onclick="openCheckout()">FINALIZAR COMPRA →</button>
   </div>
 </div>
 
@@ -546,6 +551,8 @@ html,body{overflow-x:hidden;max-width:100%;}
 const MP_KEY    = 'APP_USR-31288966-8cae-422f-abe4-09ef24baaeb6';
 const JSON_URL  = 'produtos.json';
 const PER_PAGE  = 24;
+// Loja fechada: false. Pra reabrir, troque pra true aqui e em functions/api/_preco.js.
+const COMPRAS_ABERTAS = false;
 // Preço, frete e cupom também moram em functions/api/_preco.js: mudou aqui, muda lá.
 const CUPONS    = { 'CARAMUJO10': { pct: 10 }, 'FRETEOG': { frete: true } };
 const TAMANHOS  = ['P','M','G','GG','XGG'];
@@ -665,7 +672,7 @@ function card(p){
     </div>
     <div class="pc-foot">
       <span class="pc-price">R$ ${p.preco}</span>
-      <button class="pc-btn" onclick="event.stopPropagation();openProd('${p.id}')">+ Comprar</button>
+      <button class="pc-btn" onclick="event.stopPropagation();openProd('${p.id}')">${COMPRAS_ABERTAS?'+ Comprar':'Ver camisa'}</button>
     </div>
   </div>`;
 }
@@ -739,9 +746,10 @@ function selTam(t,btn){
   tamSel=t;
   document.querySelectorAll('.pm-sz').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
-  document.getElementById('pmAdd').disabled=false;
+  document.getElementById('pmAdd').disabled=!COMPRAS_ABERTAS;
 }
 function addFromModal(){
+  if(!COMPRAS_ABERTAS){toast('Compras indisponíveis no momento.');return;}
   if(!prodSel||!tamSel)return;
   const personalCheck=document.getElementById('pmPersonalCheck');
   const temPersonal=PERMITE_PERSONAL.includes(prodSel.tipo)&&personalCheck?.checked;
@@ -762,6 +770,14 @@ function closeProd(){
   document.getElementById('prodModal').classList.remove('open');
   document.getElementById('overlay').classList.remove('on');
   prodSel=null;tamSel='';
+}
+
+if(!COMPRAS_ABERTAS){
+  document.body.classList.add('loja-fechada');
+  document.getElementById('pmAdd').textContent='Compras indisponíveis';
+  document.getElementById('cpCk').textContent='COMPRAS INDISPONÍVEIS';
+  document.getElementById('cpCk').disabled=true;
+  document.getElementById('cpNote').textContent='Não estamos aceitando pedidos no momento.';
 }
 
 /* ─── CARRINHO ───────────────────────────────────── */
@@ -848,6 +864,7 @@ function toggleCart(){
 
 /* ─── CHECKOUT ───────────────────────────────────── */
 function openCheckout(){
+  if(!COMPRAS_ABERTAS){toast('Compras indisponíveis no momento.');return;}
   if(!cart.length){toast('Adicione ao menos uma camisa ao carrinho.');return;}
   updCart();
   document.getElementById('mpSub').textContent=`${cart.length} item(s) · R$ ${totalFinal}`;
