@@ -546,7 +546,8 @@ html,body{overflow-x:hidden;max-width:100%;}
 const MP_KEY    = 'APP_USR-31288966-8cae-422f-abe4-09ef24baaeb6';
 const JSON_URL  = 'produtos.json';
 const PER_PAGE  = 24;
-const CUPONS    = { 'CARAMUJO10': { pct: 10 }, 'FRETEOG': { frete: true }, 'TESTE99': { total: 1 } };
+// Preço, frete e cupom também moram em functions/api/_preco.js: mudou aqui, muda lá.
+const CUPONS    = { 'CARAMUJO10': { pct: 10 }, 'FRETEOG': { frete: true } };
 const TAMANHOS  = ['P','M','G','GG','XGG'];
 const PRECOS_MAP = [
   { match: 'Fan Version',    preco: 105 },
@@ -749,7 +750,7 @@ function addFromModal(){
   const precoFinal=prodSel.preco+(temPersonal?20:0);
   cart.push({
     id:Date.now(),prodId:prodSel.id,nome:prodSel.nome,tamanho:tamSel,
-    categoria:prodSel.categoria||'',
+    categoria:prodSel.categoria||'',tipo:prodSel.tipo||'',
     preco:precoFinal,precoUnit:precoFinal,qty:1,img:prodSel.imagem_capa||'',
     personalizado:temPersonal,personalNome:personalNome||'',personalNum:personalNum||'',
   });
@@ -937,11 +938,12 @@ async function goPayment(){
         onSubmit:({selectedPaymentMethod,formData})=>new Promise(async(res,rej)=>{
           try{
             const r=await fetch('/api/create-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-              formData,selectedPaymentMethod,amount:tot,description:desc,email,name,cpf,address:addr,
+              formData,selectedPaymentMethod,amount:tot,couponCode:cupomAtivo?.code||null,description:desc,email,name,cpf,address:addr,
               items:cart.map(c=>({
                 name:          c.nome,
                 tamanho:       c.tamanho,
                 categoria:     c.categoria||'',
+                tipo:          c.tipo||'',
                 personalizado: c.personalizado||false,
                 personalNome:  c.personalNome||'',
                 personalNum:   c.personalNum||'',

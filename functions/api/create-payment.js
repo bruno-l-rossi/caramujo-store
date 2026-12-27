@@ -3,6 +3,8 @@
  * Variáveis de ambiente: MP_ACCESS_TOKEN, NOTIFY_EMAIL, NOTIFY_FROM, RESEND_API_KEY
  */
 
+import { totalDoPedido } from './_preco.js';
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function isValidEmail(v) {
@@ -305,15 +307,17 @@ export async function onRequestPost({ request, env }) {
   try { body = await request.json(); }
   catch { return Response.json({ error: 'Dados inválidos.' }, { status: 400, headers: cors }); }
 
-  const { formData, selectedPaymentMethod, amount, description, email: rawEmail, name: rawName, cpf: rawCpf, address: rawAddress, items, termsAcceptance, couponCode: rawCoupon } = body;
+  const { formData, selectedPaymentMethod, amount: amountCliente, description, email: rawEmail, name: rawName, cpf: rawCpf, address: rawAddress, items, termsAcceptance, couponCode: rawCoupon } = body;
   const email      = sanitize(rawEmail, 254);
   const name       = sanitize(rawName, 120);
   const cpf        = String(rawCpf ?? '').replace(/\D/g, '').slice(0, 11);
   const address    = sanitize(rawAddress || '', 300);
   const couponCode = rawCoupon ? sanitize(rawCoupon, 30).toUpperCase() : null;
 
-  if (!amount || isNaN(Number(amount)) || Number(amount) < 1)
-    return Response.json({ error: 'Valor inválido.' }, { status: 400, headers: cors });
+  // O preço é calculado aqui. Se não bater com o que a tela mostrou, não cobra.
+  const amount = totalDoPedido(items, couponCode);
+  if (amount === null || Number(amountCliente) !== amount)
+    return Response.json({ error: 'O valor do pedido não confere. Recarregue a página e monte o carrinho de novo.' }, { status: 400, headers: cors });
   if (!isValidEmail(email))
     return Response.json({ error: 'Email inválido.' }, { status: 400, headers: cors });
   if (!name || name.length < 3)
@@ -339,7 +343,7 @@ export async function onRequestPost({ request, env }) {
         ? ` (${sanitize(i.personalNome, 30)}${i.personalNum ? ', ' + sanitize(i.personalNum, 5) : ''})`
         : '';
       const qty  = i.qty && i.qty > 1 ? `${i.qty}x ` : '';
-      return `${qty}${base}${tam}${pers}`;
+      return `${qty}${base} [${sanitize(i.tipo, 20)}]${tam}${pers}`;
     }).join(', ');
 
     const categoryLabel = [...new Set(
@@ -347,7 +351,7 @@ export async function onRequestPost({ request, env }) {
     )].join(', ');
 
     const mpPayload = {
-      transaction_amount: Number(amount),
+      transaction_amount: amount,
       description: `Caramujo Store — ${sanitize(description, 200)}`,
       payment_method_id: formData.payment_method_id,
       payer: {
